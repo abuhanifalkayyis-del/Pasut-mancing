@@ -271,7 +271,11 @@ function render(){
   const hv=isToday?cur.s:best.s,lv=level(hv),nx=wins[0];
   html+='<section class="card"><div class="hero">'+ring(hv)+'<div><p class="muted" style="margin:0;font-size:.82rem">'+(isToday?"Potensi ikan makan sekarang ("+hm(cur.t)+")":"Potensi terbaik "+HARIL[lt(day.t).getUTCDay()]+" ("+hm(best.t)+")")+'</p><h3>'+lv[0]+'</h3>'+
     (nx?'<p>Waktu terbaik berikutnya: <b>'+hm(nx.a)+'–'+hm(nx.b)+'</b></p>':'')+
-    (sf?'<span class="badge b-'+sf[1]+'"><span class="dot"></span>'+sf[0]+'</span>':'')+'</div></div></section>';
+    (sf?'<span class="badge b-'+sf[1]+'"><span class="dot"></span>'+sf[0]+'</span>':'')+'</div></div>'+
+    (isToday&&typeof commHero==="function"?commHero():"")+'</section>';
+
+  /* Laporan pemancing (komunitas) */
+  if(isToday&&typeof commCard==="function")html+=commCard();
 
   /* Waktu terbaik */
   html+='<section class="card"><h2>Waktu terbaik mancing <small>skor ≥ 60</small></h2>'+
@@ -338,7 +342,8 @@ function tips(h,spr,wins){
 /* ===================== LOKASI ===================== */
 const sheet=$("#sheet");
 function setLoc(l){LOC={n:l.n,lat:+l.lat,lon:+l.lon,d:l.d||""};store.set("pm-loc",LOC);$("#locname").textContent=LOC.n;DATA=null;DAY=0;
-  app.innerHTML='<div class="skel"></div><div class="skel"></div>';if(sheet.open)sheet.close();load(false)}
+  app.innerHTML='<div class="skel"></div><div class="skel"></div>';if(sheet.open)sheet.close();load(false);
+  if(typeof commLoad==="function")commLoad()}
 function listHTML(arr,kind){return arr.map((p,i)=>'<button data-'+kind+'="'+i+'"><b>'+esc(p.n)+'</b><span>'+esc(p.d||(p.lat.toFixed(3)+", "+p.lon.toFixed(3)))+'</span></button>').join("")}
 let RESULTS=[];
 function openSheet(){
@@ -384,7 +389,7 @@ $("#savespot").addEventListener("click",()=>{
 
 /* ===================== MULAI ===================== */
 $("#days").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;DAY=+b.dataset.day;render();window.scrollTo({top:0})});
-$("#refresh").addEventListener("click",()=>load(true));
+$("#refresh").addEventListener("click",()=>{load(true);if(typeof commLoad==="function")commLoad()});
 addEventListener("online",()=>load(true));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&DATA&&Date.now()-DATA.t>45*60*1000)load(false)});
 setInterval(()=>{if(!document.hidden)render()},5*60*1000);

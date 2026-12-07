@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://geocoding-api.open-meteo.com https://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Pasut Mancing</title>
 <meta name="description" content="Pasang surut, arus laut, cuaca, fase bulan, dan waktu terbaik memancing berdasarkan lokasi.">
@@ -124,6 +124,32 @@ dialog::backdrop{background:rgba(5,15,25,.5)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:40px}
+/* laporan pemancing */
+.comm-hero{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:.88rem}
+.comm-sum{display:flex;flex-direction:column;gap:2px;background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.comm-sum span{font-size:.78rem}.comm-sum b{font-size:1.02rem}
+.reps{display:flex;flex-direction:column;margin-top:6px}
+.rep{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rep-img{flex:0 0 76px;height:76px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--bg)}
+.rep-img img{width:100%;height:100%;object-fit:cover;display:block}
+.rep-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;font-size:.9rem}
+.rep-head{display:flex;flex-direction:column}.rep-head span{font-size:.78rem;color:var(--muted)}
+.rep-cond{color:var(--accent);font-weight:600}
+.rep-note{color:var(--muted);word-break:break-word}
+.rep-flag{align-self:flex-start;background:none;border:0;padding:4px 0;font-size:.74rem;color:var(--muted);text-decoration:underline;min-height:32px}
+.inp{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+textarea.inp{min-height:64px;resize:vertical}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:46px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;min-height:32px}
+.chk input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}
+.rep-prev{max-width:100%;max-height:200px;border-radius:12px;object-fit:cover}
+.err{margin:0;color:var(--bad);font-weight:600;font-size:.9rem}
+.btn:disabled{opacity:.6}
+dialog.photo-view{background:#000;border-radius:0;max-width:100%;width:100%;height:100%;max-height:100%;margin:0;padding:0}
+.photo-view img{width:100%;height:100%;object-fit:contain}
+.photo-view .x{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;color:#fff;font-size:2rem}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -163,7 +189,9 @@ dialog::backdrop{background:rgba(5,15,25,.5)}
 </dialog>
 
 <div class="toast" id="pwa-update" role="status" hidden><span>Versi baru tersedia.</span><button id="pwa-reload">Muat ulang</button></div>
+<script src="config.js" defer></script>
 <script src="app.js" defer></script>
+<script src="community.js" defer></script>
 <script src="pwa.js" defer></script>
 </body>
 </html>
