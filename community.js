@@ -18,6 +18,15 @@ const commKey=()=>"pm-comm-"+LOC.lat.toFixed(2)+","+LOC.lon.toFixed(2);
 function distKm(a,b,c,d){const r=RAD,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 function ago(iso){const m=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000));
   return m<2?"baru saja":m<60?m+" mnt lalu":m<1440?Math.round(m/60)+" jam lalu":Math.round(m/1440)+" hari lalu"}
+const DAYS_BACK=30;
+const pad2=n=>String(n).padStart(2,"0");
+const localDT=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes());
+const HR=["Min","Sen","Sel","Rab","Kam","Jum","Sab"],BL=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function when(iso){const d=new Date(iso);return HR[d.getDay()]+", "+d.getDate()+" "+BL[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")+" · "+pad2(d.getHours())+"."+pad2(d.getMinutes())}
+function dayLabel(iso){const d=new Date(iso),t=new Date();const k=x=>x.getFullYear()*1e4+x.getMonth()*100+x.getDate();
+  const y=new Date(t);y.setDate(t.getDate()-1);
+  if(k(d)===k(t))return"Hari ini";if(k(d)===k(y))return"Kemarin";
+  return["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][d.getDay()]+", "+d.getDate()+" "+BL[d.getMonth()]+" "+d.getFullYear()}
 function deviceId(){let d=store.get("pm-device",null);if(!d||!/^[a-z0-9]{12,32}$/.test(d)){d=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,"0")).join("").slice(0,16);store.set("pm-device",d)}return d}
 const flagged=()=>store.get("pm-flagged",[]);
 const photoUrl=p=>/^[a-z0-9/_-]+\.jpg$/.test(p||"")?SB+"/storage/v1/object/public/catch/"+p:null;
@@ -67,6 +76,7 @@ function commCard(){
   if(show.length)h+='<div class="reps">'+show.map(repHTML).join("")+'</div>';
   if(L.length>5)h+='<button class="btn ghost" data-act="comm-all" style="width:100%;margin-top:8px">'+(COMM.all?"Tampilkan lebih sedikit":"Lihat semua ("+L.length+")")+'</button>';
   if(catches.length)h+='<p class="muted" style="font-size:.8rem;margin:10px 0 0">'+catches.length+' laporan tangkapan dalam '+HOURS/24+' hari terakhir.</p>';
+  h+='<button class="btn ghost" data-act="comm-history" style="width:100%;margin-top:8px">📅 Riwayat laporan (semua tanggal)</button>';
   return h+'</section>';
 }
 function repHTML(r){
@@ -75,7 +85,7 @@ function repHTML(r){
   if(r.fish){fish='🎣 <b>'+esc(r.fish)+'</b>'+(r.fish_count?" ×"+esc(r.fish_count):"")+(r.fish_kg?" · "+esc(String(r.fish_kg).replace(".",","))+" kg":"")+(r.bait?" · umpan/teknik: "+esc(r.bait):"")}
   return '<article class="rep">'+
     (img?'<button class="rep-img" data-act="comm-photo" data-src="'+esc(img)+'" aria-label="Lihat foto"><img src="'+esc(img)+'" alt="Foto dari '+esc(r.nickname)+'" loading="lazy"></button>':'')+
-    '<div class="rep-body"><div class="rep-head"><b>'+esc(r.nickname)+'</b><span>'+esc(ago(r.observed_at))+(r.spot?" · "+esc(r.spot):"")+" · ±"+Math.max(1,Math.round(r.km))+' km</span></div>'+
+    '<div class="rep-body"><div class="rep-head"><b>'+esc(r.nickname)+'</b><span>'+esc(when(r.observed_at))+' ('+esc(ago(r.observed_at))+')</span><span>'+(r.spot?esc(r.spot)+" · ":"")+"±"+Math.max(1,Math.round(r.km))+' km dari spot</span></div>'+
     (cond?'<div class="rep-cond">'+esc(cond)+'</div>':'')+(fish?'<div class="rep-fish">'+fish+'</div>':'')+
     (r.note?'<div class="rep-note">'+esc(r.note)+'</div>':'')+
     '<button class="rep-flag" data-act="comm-flag" data-id="'+esc(r.id)+'">Laporkan tidak pantas</button></div></article>';
@@ -89,7 +99,7 @@ function buildSheet(){
     '<h2 id="rep-h">Lapor kondisi &amp; tangkapan <button type="button" class="x" data-close aria-label="Tutup">×</button></h2>'+
     '<div class="muted" style="font-size:.85rem" id="rep-loc"></div>'+
     '<label class="lab" for="rep-nick">Nama panggilan</label><input id="rep-nick" class="inp" maxlength="30" autocomplete="nickname" placeholder="mis. Andi Merak" required>'+
-    '<label class="lab" for="rep-when">Waktu pengamatan</label><select id="rep-when" class="inp"><option value="0">Sekarang</option><option value="1">±1 jam lalu</option><option value="2">±2 jam lalu</option><option value="3">±3 jam lalu</option><option value="6">±6 jam lalu</option></select>'+
+    '<label class="lab" for="rep-when">Tanggal &amp; jam pengamatan</label><input id="rep-when" class="inp" type="datetime-local" required>'+
     '<div class="lab">Arus</div>'+seg("current",CUR)+
     '<select id="rep-dir" class="inp" aria-label="Arah arus mengalir ke"><option value="">Arah arus (opsional)</option>'+["U","TL","T","TG","S","BD","B","BL"].map(x=>'<option value="'+x+'">Mengalir ke '+DIR[DIRS.indexOf(x)]+'</option>').join("")+'</select>'+
     '<div class="lab">Ombak</div>'+seg("wave",WAVE)+
@@ -124,6 +134,7 @@ function openReport(){
   const p=d.querySelector("#rep-prev");p.hidden=true;p._blob=null;d.querySelector("#rep-err").hidden=true;
   d.querySelector("#rep-nick").value=store.get("pm-nick","");d.querySelector("#rep-blur").checked=true;
   d.querySelector("#rep-loc").textContent="Spot: "+LOC.n;
+  const w=d.querySelector("#rep-when");w.value=localDT(new Date());w.max=localDT(new Date(Date.now()+5*60e3));w.min=localDT(new Date(Date.now()-DAYS_BACK*864e5));
   if(d.showModal)d.showModal();else d.setAttribute("open","");
 }
 function showErr(m){const e=document.getElementById("rep-err");if(e){e.textContent=m;e.hidden=false}}
@@ -143,8 +154,13 @@ async function submitReport(d){
   const rep={nickname:nick,spot:LOC.n.slice(0,60),current:segv("current"),current_dir:v("#rep-dir")||null,wave:segv("wave"),water:segv("water"),
     fish:v("#rep-fish")||null,fish_count:v("#rep-count")?Math.min(999,Math.max(0,parseInt(v("#rep-count"),10)||0)):null,
     fish_kg:v("#rep-kg")?Math.min(999,Math.max(0,Math.round(parseFloat(v("#rep-kg").replace(",","."))*100)/100||0)):null,
-    bait:v("#rep-bait")||null,note:v("#rep-note")||null,observed_at:new Date(Date.now()-(+v("#rep-when"))*3600e3).toISOString(),device:deviceId()};
+    bait:v("#rep-bait")||null,note:v("#rep-note")||null,observed_at:null,device:deviceId()};
   if(v("#rep-kg")&&!/^\d{1,3}([.,]\d{1,2})?$/.test(v("#rep-kg")))return showErr("Berat ditulis dalam kg, mis. 2,5 atau 12.");
+  const when=v("#rep-when")?new Date(v("#rep-when")):null;
+  if(!when||isNaN(when))return showErr("Isi tanggal dan jam pengamatan.");
+  if(when.getTime()>Date.now()+10*60e3)return showErr("Tanggal dan jam tidak boleh di masa depan.");
+  if(when.getTime()<Date.now()-DAYS_BACK*864e5)return showErr("Laporan paling lama "+DAYS_BACK+" hari ke belakang.");
+  rep.observed_at=when.toISOString();
   const blob=d.querySelector("#rep-prev")._blob||null;
   if(!rep.current&&!rep.wave&&!rep.water&&!rep.fish&&!blob)return showErr("Pilih minimal satu kondisi (arus, ombak, air) atau isi hasil tangkapan.");
   const btn=d.querySelector("#rep-send");btn.disabled=true;btn.textContent="Mengirim…";
@@ -177,7 +193,9 @@ async function sendOne(item){
     if(r.ok)return"ok";
     if(r.status>=500)return"net";
     let msg="";try{msg=(await r.json()).message||""}catch(e){}
-    return /Terlalu banyak/i.test(msg)?"Terlalu banyak laporan dari perangkat ini. Coba lagi beberapa menit lagi.":"Laporan ditolak server ("+r.status+"). Periksa isian lalu coba lagi.";
+    if(/Terlalu banyak/i.test(msg))return"Terlalu banyak laporan dari perangkat ini. Coba lagi beberapa menit lagi.";
+    if(/permission denied/i.test(msg))return"Server belum memberi izin menyimpan laporan ("+r.status+"). Pemilik aplikasi: jalankan ulang SETUP-KOMUNITAS.sql di Supabase.";
+    return"Laporan ditolak server ("+r.status+(msg?": "+msg.slice(0,120):"")+"). Periksa isian lalu coba lagi.";
   }catch(e){return"net"}
 }
 let FLUSHING=false;
@@ -210,12 +228,85 @@ function photoView(src){
   d.querySelector("img").src=src;if(d.showModal)d.showModal();else d.setAttribute("open","");
 }
 
+/* ---------- riwayat laporan (semua tanggal) ---------- */
+const HIST={rows:[],cursor:null,done:false,loading:false,again:false};
+function buildHistory(){
+  const d=document.createElement("dialog");d.id="hist-sheet";d.setAttribute("aria-labelledby","hist-h");
+  d.innerHTML='<div class="sheet"><h2 id="hist-h">Riwayat laporan <button type="button" class="x" data-close aria-label="Tutup">×</button></h2>'+
+    '<div class="muted" style="font-size:.85rem" id="hist-loc"></div>'+
+    '<label class="lab" for="hist-range">Rentang waktu</label><select id="hist-range" class="inp"><option value="7">7 hari terakhir</option><option value="30" selected>30 hari terakhir</option><option value="90">3 bulan terakhir</option><option value="365">1 tahun terakhir</option><option value="0">Semua</option></select>'+
+    '<label class="lab" for="hist-date">Atau pilih tanggal tertentu</label><input id="hist-date" class="inp" type="date">'+
+    '<label class="chk"><input type="checkbox" id="hist-fish"> Hanya hasil tangkapan</label>'+
+    '<div id="hist-list" class="reps"></div><p class="muted" id="hist-msg" style="text-align:center;font-size:.88rem"></p>'+
+    '<button class="btn ghost" id="hist-more" hidden>Muat lebih banyak</button></div>';
+  document.body.appendChild(d);
+  d.addEventListener("click",e=>{
+    if(e.target===d||e.target.closest("[data-close]")){d.close();return}
+    const b=e.target.closest("[data-act]");if(!b)return;
+    if(b.dataset.act==="comm-photo")photoView(b.dataset.src);
+    else if(b.dataset.act==="comm-flag")flag(b.dataset.id).then(()=>drawHistory());
+  });
+  d.querySelector("#hist-range").addEventListener("change",()=>{d.querySelector("#hist-date").value="";loadHistory(true)});
+  d.querySelector("#hist-date").addEventListener("change",()=>loadHistory(true));
+  d.querySelector("#hist-fish").addEventListener("change",()=>loadHistory(true));
+  d.querySelector("#hist-more").addEventListener("click",()=>loadHistory(false));
+  return d;
+}
+function openHistory(){
+  const d=document.getElementById("hist-sheet")||buildHistory();
+  d.querySelector("#hist-loc").textContent="Radius "+RADIUS_KM+" km dari "+LOC.n;
+  d.querySelector("#hist-date").max=localDT(new Date()).slice(0,10);
+  if(d.showModal)d.showModal();else d.setAttribute("open","");
+  loadHistory(true);
+}
+async function loadHistory(reset){
+  const d=document.getElementById("hist-sheet");if(!d)return;
+  // filter diubah saat masih memuat: ulangi dengan filter terbaru setelah selesai
+  if(HIST.loading){if(reset)HIST.again=true;return}
+  if(reset){HIST.rows=[];HIST.cursor=null;HIST.done=false}
+  if(HIST.done)return;
+  HIST.loading=true;d.querySelector("#hist-msg").textContent="Memuat…";d.querySelector("#hist-more").hidden=true;
+  const dLat=RADIUS_KM/111,dLon=RADIUS_KM/(111*Math.max(.2,Math.cos(LOC.lat*RAD)));
+  let q=SB+"/rest/v1/reports?select=*&lat=gte."+(LOC.lat-dLat).toFixed(4)+"&lat=lte."+(LOC.lat+dLat).toFixed(4)+
+    "&lon=gte."+(LOC.lon-dLon).toFixed(4)+"&lon=lte."+(LOC.lon+dLon).toFixed(4)+"&order=observed_at.desc&limit=20";
+  const day=d.querySelector("#hist-date").value,range=+d.querySelector("#hist-range").value;
+  let from=null,to=null;
+  if(day){from=new Date(day+"T00:00");to=new Date(from.getTime()+864e5)}
+  else if(range)from=new Date(Date.now()-range*864e5);
+  if(from)q+="&observed_at=gte."+encodeURIComponent(from.toISOString());
+  const upper=HIST.cursor||(to?to.toISOString():null);
+  if(upper)q+="&observed_at=lt."+encodeURIComponent(upper);
+  if(d.querySelector("#hist-fish").checked)q+="&fish=not.is.null";
+  try{
+    const r=await fetch(q,{headers:sbHeaders()});if(!r.ok)throw new Error("HTTP "+r.status);
+    const rows=await r.json();
+    HIST.rows=HIST.rows.concat(rows);HIST.done=rows.length<20;
+    if(rows.length)HIST.cursor=rows[rows.length-1].observed_at;
+    d.querySelector("#hist-msg").textContent="";
+  }catch(e){d.querySelector("#hist-msg").textContent="Riwayat butuh sinyal internet. Coba lagi nanti."}
+  HIST.loading=false;
+  if(HIST.again){HIST.again=false;return loadHistory(true)}
+  drawHistory();
+}
+function drawHistory(){
+  const d=document.getElementById("hist-sheet");if(!d)return;
+  const f=flagged(),rows=HIST.rows.filter(r=>!f.includes(r.id)).map(r=>Object.assign({},r,{km:distKm(LOC.lat,LOC.lon,r.lat,r.lon)})).filter(r=>r.km<=RADIUS_KM);
+  let h="",last="";
+  rows.forEach(r=>{const lbl=dayLabel(r.observed_at);if(lbl!==last){h+='<div class="hist-day">'+esc(lbl)+'</div>';last=lbl}h+=repHTML(r)});
+  d.querySelector("#hist-list").innerHTML=h;
+  const msg=d.querySelector("#hist-msg");
+  if(!rows.length&&!HIST.loading&&!msg.textContent)msg.textContent="Belum ada laporan pada rentang ini.";
+  else if(rows.length&&HIST.done&&!msg.textContent)msg.textContent=rows.length+" laporan";
+  d.querySelector("#hist-more").hidden=HIST.done||HIST.loading;
+}
+
 /* ---------- sambungkan ke aplikasi ---------- */
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act;
   if(a==="comm-new")openReport();
   else if(a==="comm-all"){COMM.all=!COMM.all;render()}
+  else if(a==="comm-history")openHistory();
   else if(a==="comm-flag")flag(b.dataset.id);
   else if(a==="comm-photo")photoView(b.dataset.src);
 });

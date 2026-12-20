@@ -1,5 +1,5 @@
 /* Pasut Mancing service worker. Naikkan VERSION setiap kali isi aplikasi diubah. */
-const VERSION="pasut-v1.1.0";
+const VERSION="pasut-v1.2.0";
 const FILES=["./","index.html","config.js","app.js","community.js","pwa.js","manifest.webmanifest","icon-192.png","icon-512.png","maskable-512.png","apple-touch-icon.png","favicon-32.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))))});
 self.addEventListener("activate",e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==VERSION)await caches.delete(k);await self.clients.claim()})())});
